@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>電池安全寶可夢大冒險</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* 整體字體與柔和背景漸層，適合小朋友閱讀 */
+    body {
+      font-family: 'Noto Sans TC', 'Fredoka', sans-serif;
+      background: linear-gradient(180deg, #dff4ff 0%, #f3fff2 58%, #fff8dc 100%);
+      min-height: 100vh;
+      color: #1e293b;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 實體按鍵立體感與按壓回饋 */
+    .tactile-btn {
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, filter 0.15s ease;
+      box-shadow: 0 6px 0 rgba(15, 23, 42, 0.14);
+    }
+
+    .tactile-btn:hover:not(:disabled) {
+      transform: translateY(-2px) scale(1.01);
+      filter: brightness(1.02);
+    }
+
+    .tactile-btn:active:not(:disabled) {
+      transform: translateY(4px) scale(0.99);
+      box-shadow: 0 2px 0 rgba(15, 23, 42, 0.14);
+    }
+
+    /* 寶可夢漂浮動畫 */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+      50% { transform: translateY(-8px) rotate(1.5deg); }
+    }
+
+    /* 收服或卡片彈出動畫 */
+    @keyframes popInBounce {
+      0% { transform: scale(0.45) rotate(-8deg); opacity: 0; }
+      65% { transform: scale(1.08) rotate(2deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    /* 答錯時溫柔晃動 */
+    @keyframes gentleWiggle {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px) rotate(-1deg); }
+      75% { transform: translateX(5px) rotate(1deg); }
+    }
+
+    /* 重要按鈕發光提示 */
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 212, 59, 0.65); }
+      50% { box-shadow: 0 0 0 12px rgba(255, 212, 59, 0); }
+    }
+
+    .animate-float {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+
+    .animate-pop-in {
+      animation: popInBounce 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    .animate-wiggle {
+      animation: gentleWiggle 0.38s ease-in-out;
+    }
+
+    .animate-glow {
+      animation: pulseGlow 2s infinite;
+    }
+
+    /* 裝飾性雲朵背景 */
+    .cloud-blob {
+      position: fixed;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.65);
+      filter: blur(2px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* 小背包橫向捲軸美化 */
+    .dex-scroll::-webkit-scrollbar {
+      height: 8px;
+    }
+    .dex-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.6);
+      border-radius: 9999px;
+    }
+    .dex-scroll::-webkit-scrollbar-thumb {
+      background: rgba(59, 130, 246, 0.35);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="relative select-none">
+  <!-- 背景雲朵裝飾 -->
+  <div class="cloud-blob w-52 h-24 top-8 -left-10"></div>
+  <div class="cloud-blob w-64 h-28 top-24 -right-14"></div>
+  <div class="cloud-blob w-44 h-20 bottom-24 left-12"></div>
+
+  <div id="app" class="relative z-10 max-w-4xl mx-auto px-3 sm:px-6 py-4 sm:py-6 min-h-screen flex flex-col justify-between gap-4">
+    <!-- 頂部列：標題、音效開關、重新開始 -->
+    <header class="bg-white/95 backdrop-blur border-4 border-sky-200 rounded-3xl p-3 sm:p-4 shadow-lg flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <!-- 精靈球圖示 -->
+        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-full border-4 border-slate-800 overflow-hidden shadow-md flex flex-col shrink-0 bg-white">
+          <div class="h-1/2 bg-rose-500 border-b-4 border-slate-800"></div>
+          <div class="h-1/2 bg-white relative flex items-center justify-center">
+            <div class="w-3.5 h-3.5 rounded-full bg-white border-4 border-slate-800 -mt-5 z-10"></div>
+          </div>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-2xl font-black text-slate-800 tracking-wide leading-tight">
+            電池安全寶可夢大冒險 <span class="text-sky-600 font-extrabold">Swollen Battery Quiz</span>
+          </h1>
+          <p class="text-xs sm:text-sm font-bold text-sky-600">
+            答對一題 Catch 一隻 Pokémon！一起學 <span class="underline decoration-amber-400 decoration-2">swollen</span> 這個重點單字 ⚡
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-2.5 ml-auto">
+        <button
+          id="btn-sound-toggle"
+          type="button"
+          onclick="toggleSound()"
+          class="tactile-btn px-3.5 py-2.5 rounded-2xl bg-amber-300 hover:bg-amber-200 text-slate-900 font-black text-sm flex items-center gap-1.5 border-2 border-amber-500"
+          aria-label="切換音效"
+        >
+          <span id="sound-icon">🔊</span>
+          <span id="sound-label" class="hidden sm:inline">Sound 開</span>
+        </button>
+
+        <button
+          id="btn-restart-top"
+          type="button"
+          onclick="confirmRestart()"
+          class="tactile-btn px-3.5 py-2.5 rounded-2xl bg-sky-100 hover:bg-sky-200 text-sky-900 font-black text-sm flex items-center gap-1 border-2 border-sky-300"
+          aria-label="重新開始"
+        >
+          <span>🔄</span>
+          <span class="hidden sm:inline">Restart 重來</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 主舞台：歡迎頁 / 題目頁 / 收服頁 / 結算頁 -->
+    <main id="stage-container" class="flex-1 flex flex-col justify-center"></main>
+
+    <!-- 底部寶可夢小背包 -->
+    <section
+      aria-label="寶可夢收集圖鑑"
+      class="bg-white/95 backdrop-blur border-4 border-amber-300 rounded-3xl p-3 sm:p-4 shadow-lg"
+    >
+      <div class="flex items-center justify-between gap-2 mb-2.5 px-1">
+        <div class="flex items-center gap-2">
+          <span class="text-xl sm:text-2xl">🎒</span>
+          <h2 class="text-sm sm:text-base font-black text-slate-800">
+            我的寶可夢小背包 <span class="text-amber-600">My Poké Bag</span>
+          </h2>
+        </div>
+        <div class="bg-amber-100 border-2 border-amber-400 text-amber-900 font-black text-xs sm:text-sm px-3 py-1 rounded-full">
+          已收集 Caught：<span id="collected-count" class="text-rose-600 text-base">0</span> / 10
+        </div>
+      </div>
+
+      <div id="pokemon-dex-bar" class="dex-scroll flex items-center gap-2.5 sm:gap-3 overflow-x-auto pb-1.5"></div>
+    </section>
+  </div>
+
+  <!-- 自訂訊息提示視窗（取代 alert / confirm） -->
+  <div
+    id="modal-backdrop"
+    class="fixed inset-0 bg-slate-900/45 backdrop-blur-xs hidden items-center justify-center p-4 z-50"
+  >
+    <div
+      id="modal-card"
+      class="bg-white border-4 border-sky-300 rounded-3xl max-w-md w-full p-6 shadow-2xl text-center animate-pop-in"
+    >
+      <div id="modal-emoji" class="text-5xl mb-3">💡</div>
+      <h3 id="modal-title" class="text-xl sm:text-2xl font-black text-slate-800 mb-2">提示 Tip</h3>
+      <p id="modal-message" class="text-base sm:text-lg font-bold text-slate-600 leading-relaxed mb-6"></p>
+      <div id="modal-actions" class="flex items-center justify-center gap-3"></div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * 10 題電池與 swollen 重點單字問答資料
+     * 每題皆對應一隻寶可夢、溫柔鼓勵語與安全小叮嚀
+     */
+    const QUIZ_DATA = [
+      {
+        id: 1,
+        question: "看到 Phone 電池鼓鼓脹脹的（swollen 膨脹的），但沒有發燙、冒煙、臭味或漏水，第一步該怎麼做？",
+        options: [
+          "立刻 Stop 使用，也不要再 Charge 充電！",
+          "放進 Fridge 冰箱冷凍庫冰起來",
+          "拿尖尖的 Needle 針刺洞放氣",
+          "丟進家裡的一般 Bin 垃圾桶"
+        ],
+        correctIndex: 0,
+        encouragement: "Try again！鼓起來的 swollen battery 不能再用也不能 Charge 喔，再想想看哪一個最安全？",
+        tip: "重點單字 swollen（膨脹的）：電池 swollen 但沒發熱、冒煙、異味或漏液時，要「立即 Stop 停用、停止 Charge 充電」喔！",
+        pokemon: {
+          dexId: 25,
+          name: "皮卡丘 Pikachu",
+          type: "電系 Electric 夥伴",
+          bgGradient: "from-yellow-200 via-amber-100 to-yellow-100",
+          emoji: "⚡"
+        }
+      },
+      {
+        id: 2,
+        question: "如果 swollen Phone 電池突然發燙、冒煙、聞到怪怪的味道，或發出奇怪的聲音，怎麼辦？",
+        options: [
+          "趕快用力壓一壓看會不會消風",
+          "不要 Move 搬動它，趕快遠離並請大人打 119！",
+          "丟進鹽水裡泡泡看會不會涼快",
+          "自己拿螺絲起子把 Phone 拆開"
+        ],
+        correctIndex: 1,
+        encouragement: "Good try！遇到發燙、冒煙或怪味道很危險，千萬別去碰，趕快遠離並找大人打 119！",
+        tip: "重點單字 swollen（膨脹的）：出現發熱、冒煙、異味或異常聲響時，「勿 Move 搬動！遠離並撥 119」！",
+        pokemon: {
+          dexId: 7,
+          name: "傑尼龜 Squirtle",
+          type: "水系 Water 夥伴",
+          bgGradient: "from-sky-200 via-cyan-100 to-blue-100",
+          emoji: "💧"
+        }
+      },
+      {
+        id: 3,
+        question: "看到 swollen Battery 已經冒煙或起火了，小朋友和大家最安全的做法是什麼？",
+        options: [
+          "大聲提醒大家、趕快撤離，不要再走回去拿東西！",
+          "留在旁邊拿手機拍 Video 影片",
+          "跑回去把玩具和書包拿出來",
+          "把冒煙的東西藏在枕頭下面"
+        ],
+        correctIndex: 0,
+        encouragement: "安全最重要！已經冒煙或起火時，一定要趕快離開，千萬不要走回去拿東西喔！",
+        tip: "重點單字 swollen（膨脹的）：已經冒煙或起火時，記得「示警、撤離、不折返」— 安全最重要！",
+        pokemon: {
+          dexId: 1,
+          name: "妙蛙種子 Bulbasaur",
+          type: "草系 Grass 夥伴",
+          bgGradient: "from-emerald-200 via-green-100 to-teal-100",
+          emoji: "🌿"
+        }
+      },
+      {
+        id: 4,
+        question: "swollen 的 Battery 有幾件「絕對不能做」的危險事，下面哪一個是危險行為？",
+        options: [
+          "請爸爸媽媽打電話找專業的人幫忙處理",
+          "放在安全的地方，離會燒起來的東西遠一點",
+          "擠壓、刺破，或是自己動手拆開它",
+          "在安全的情況下關機、斷電"
+        ],
+        correctIndex: 2,
+        encouragement: "Think again！哪一個會讓 swollen 電池裡面的能量衝出來？千萬不能戳它或拆開它喔！",
+        tip: "重點單字 swollen（膨脹的）：swollen 的 Battery 絕對「勿擠壓刺破、勿自行拆卸、勿冷凍泡鹽水、勿丟一般 Bin 垃圾」！",
+        pokemon: {
+          dexId: 39,
+          name: "胖丁 Jigglypuff",
+          type: "可愛 Fairy 夥伴",
+          bgGradient: "from-pink-200 via-rose-100 to-fuchsia-100",
+          emoji: "🎤"
+        }
+      },
+      {
+        id: 5,
+        question: "只有 swollen、沒有其他怪怪現象的 Phone，在安全操作下應該怎麼暫時放好並處理？",
+        options: [
+          "安全暫放、遠離會著火的東西，請爸爸媽媽打電話找專業的人處理",
+          "直接丟到路邊 Bin 垃圾桶就走開",
+          "放在床上繼續插著 Charge 到沒電",
+          "放進微波爐裡熱熱看"
+        ],
+        correctIndex: 0,
+        encouragement: "Let's think！想想看怎麼放 swollen 的 Phone 才不會燒起來，又能請爸爸媽媽找專業的人幫忙呢？",
+        tip: "重點單字 swollen（膨脹的）：能安全操作才斷電關機、安全暫放並遠離可燃物，請爸爸媽媽打電話找專業的人（如原廠或清潔隊）確認怎麼處理！",
+        pokemon: {
+          dexId: 133,
+          name: "伊布 Eevee",
+          type: "百變 Normal 夥伴",
+          bgGradient: "from-amber-200 via-orange-100 to-yellow-100",
+          emoji: "✨"
+        }
+      },
+      {
+        id: 6,
+        question: "爸爸媽媽或大朋友買 Phone、平板、筆電或 Power Bank 時，挑哪一種最安全？",
+        options: [
+          "挑最便宜、沒有任何標誌的就好",
+          "挑有貼「商品檢驗標識」，而且會看說明書的產品！",
+          "不用看使用說明書，亂用也可以",
+          "挑越薄越好，不用管安不安全"
+        ],
+        correctIndex: 1,
+        encouragement: "Almost there！買電器用品時，認明合格標誌和看說明書可以避免電池變得 swollen 喔！",
+        tip: "重點單字 swollen（膨脹的）：購買 Battery 產品要選貼有「商品檢驗標識」的產品，並詳閱使用說明書！",
+        pokemon: {
+          dexId: 175,
+          name: "波克比 Togepi",
+          type: "幸福 Lucky 夥伴",
+          bgGradient: "from-sky-100 via-rose-100 to-amber-100",
+          emoji: "🥚"
+        }
+      },
+      {
+        id: 7,
+        question: "幫平板或 Power Bank 充電的時候，旁邊最好不要放什麼東西才不會起火？",
+        options: [
+          "枕頭、沙發等容易燒起來的可燃物",
+          "乾淨涼爽的桌面",
+          "寬敞通風的地方",
+          "大人的視線看得到的地方"
+        ],
+        correctIndex: 0,
+        encouragement: "Oops, try once more！枕頭和沙發軟軟暖暖的，如果旁邊有可燃物容易悶住蓄熱起火，甚至變 swollen 喔！",
+        tip: "重點單字 swollen（膨脹的）：Charge 充電時周圍不要有枕頭、沙發等可燃物，才不會蓄熱起火！",
+        pokemon: {
+          dexId: 143,
+          name: "卡比獸 Snorlax",
+          type: "大胃王 Relax 夥伴",
+          bgGradient: "from-teal-200 via-sky-100 to-indigo-100",
+          emoji: "💤"
+        }
+      },
+      {
+        id: 8,
+        question: "平常使用和 Charge 充電時，下面哪一種習慣是不安全的呢？",
+        options: [
+          "小心拿好，避免擠壓、摔落或撞擊",
+          "避免在陽光直射、高溫或潮濕的地方使用或 Charge",
+          "在無人看管或夜晚睡覺時 Charge 充電",
+          "避免過度 Charge 充電或過度放電"
+        ],
+        correctIndex: 2,
+        encouragement: "Keep trying！睡覺的時候大家都在睡覺，如果無人看管充電出狀況或電池 swollen 會來不及發現喔！",
+        tip: "重點單字 swollen（膨脹的）：避免在無人看管或夜晚睡覺時 Charge 充電，也不要擠壓、摔落、撞擊或在陽光直射高溫潮濕處使用喔！",
+        pokemon: {
+          dexId: 147,
+          name: "迷你龍 Dratini",
+          type: "龍系 Dragon 夥伴",
+          bgGradient: "from-blue-200 via-indigo-100 to-sky-100",
+          emoji: "🌊"
+        }
+      },
+      {
+        id: 9,
+        question: "玩平板或用 Power Bank 時，如果發現它變形、swollen 膨脹、冒煙、漏水或好燙好燙，該怎麼辦？",
+        options: [
+          "繼續玩到沒電為止",
+          "立刻 Stop 停止使用！",
+          "拿冰塊敷一敷再繼續用",
+          "用膠帶貼起來繼續玩"
+        ],
+        correctIndex: 1,
+        encouragement: "You can do it！只要看到 swollen、變形或覺得很燙，馬上 Stop 停下來就對啦！",
+        tip: "重點單字 swollen（膨脹的）：Battery 如果 swollen 膨脹、變形、冒煙、漏液或發燙，一定要立刻「Stop 停止使用」！",
+        pokemon: {
+          dexId: 54,
+          name: "可達鴨 Psyduck",
+          type: "呆萌 Cute 小精靈",
+          bgGradient: "from-yellow-100 via-amber-100 to-lime-100",
+          emoji: "🦆"
+        }
+      },
+      {
+        id: 10,
+        question: "遇到 swollen 的電池時，小朋友自己不要亂動，應該怎麼做最安全？",
+        options: [
+          "自己拿去超商丟掉或塞進一般 Bin 垃圾桶",
+          "偷偷藏在床底下或埋進土裡",
+          "請爸爸媽媽處理，打電話找專業的人來幫忙！",
+          "拿吹風機吹一吹看會不會變平"
+        ],
+        correctIndex: 2,
+        encouragement: "Almost got it！swollen 的電池小朋友千萬別自己拿去丟，要交給爸爸媽媽並打電話找專業的人來處理喔！",
+        tip: "重點單字 swollen（膨脹的）：遇到 swollen 電池時，請爸爸媽媽處理並打電話找專業的人來幫忙，千萬不要自己亂丟！",
+        pokemon: {
+          dexId: 6,
+          name: "噴火龍 Charizard",
+          type: "超帥 Fire 龍系夥伴",
+          bgGradient: "from-orange-200 via-amber-100 to-red-100",
+          emoji: "🔥"
+        }
+      }
+    ];
+
+    /**
+     * 遊戲狀態管理
+     */
+    const state = {
+      screen: "welcome", // "welcome" | "quiz" | "caught" | "summary"
+      currentIndex: 0,
+      collectedIds: [],
+      soundEnabled: true,
+      wrongAttemptOnCurrent: false,
+      wrongSelectedIndices: []
+    };
+
+    /**
+     * Web Audio 音效合成（不依賴外部音檔，離線也能播放）
+     */
+    let audioCtx = null;
+
+    function getAudioContext() {
+      if (!state.soundEnabled) return null;
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            audioCtx = new AudioContextClass();
+          }
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function playTone(freq, duration, delay = 0, type = "sine", gainPeak = 0.14) {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      } catch (err) {
+        // 忽略音效播放例外，不影響遊戲流程
+      }
+    }
+
+    function playPopSound() {
+      playTone(520, 0.11, 0, "triangle", 0.12);
+    }
+
+    function playGentleEncourageSound() {
+      playTone(392, 0.14, 0, "sine", 0.1);
+      playTone(349.23, 0.18, 0.13, "sine", 0.1);
+    }
+
+    function playCatchFanfareSound() {
+      playTone(523.25, 0.12, 0, "triangle", 0.14);
+      playTone(659.25, 0.12, 0.11, "triangle", 0.14);
+      playTone(783.99, 0.14, 0.22, "triangle", 0.15);
+      playTone(1046.5, 0.34, 0.35, "triangle", 0.16);
+    }
+
+    function playVictorySound() {
+      const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+      notes.forEach((n, idx) => {
+        playTone(n, idx === notes.length - 1 ? 0.36 : 0.13, idx * 0.12, "triangle", 0.15);
+      });
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      const iconEl = document.getElementById("sound-icon");
+      const labelEl = document.getElementById("sound-label");
+      if (state.soundEnabled) {
+        if (iconEl) iconEl.textContent = "🔊";
+        if (labelEl) labelEl.textContent = "Sound 開";
+        playPopSound();
+      } else {
+        if (iconEl) iconEl.textContent = "🔇";
+        if (labelEl) labelEl.textContent = "Sound 關";
+      }
+    }
+
+    /**
+     * 寶可夢圖片渲染（使用 PokeAPI 精靈圖，若載入失敗則自動切換為 Emoji 備援）
+     */
+    function renderPokemonImage(pokemon, sizeClasses = "w-24 h-24", locked = false) {
+      const imgUrl = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${pokemon.dexId}.png`;
+      const fallbackEmoji = locked ? "❓" : pokemon.emoji;
+      const filterClass = locked ? "grayscale opacity-35 brightness-75" : "";
+
+      return `
+        <div class="relative ${sizeClasses} flex items-center justify-center shrink-0">
+          <img
+            src="${imgUrl}"
+            alt="${pokemon.name}"
+            class="w-full h-full object-contain ${filterClass} transition-transform duration-300"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+          />
+          <span
+            style="display:none;"
+            class="w-full h-full items-center justify-center text-4xl sm:text-5xl ${locked ? "opacity-40" : ""}"
+            aria-hidden="true"
+          >${fallbackEmoji}</span>
+        </div>
+      `;
+    }
+
+    /**
+     * 更新底部「我的寶可夢小背包」與收集計數
+     */
+    function renderDexBar() {
+      const countEl = document.getElementById("collected-count");
+      const barEl = document.getElementById("pokemon-dex-bar");
+      if (countEl) {
+        countEl.textContent = String(state.collectedIds.length);
+      }
+      if (!barEl) return;
+
+      barEl.innerHTML = QUIZ_DATA.map((item, idx) => {
+        const p = item.pokemon;
+        const isCaught = state.collectedIds.includes(p.dexId);
+        return `
+          <button
+            type="button"
+            onclick="inspectCaughtPokemon(${idx})"
+            class="tactile-btn shrink-0 w-24 sm:w-28 rounded-2xl p-2 border-2 flex flex-col items-center text-center ${
+              isCaught
+                ? `bg-gradient-to-b ${p.bgGradient} border-amber-400`
+                : "bg-slate-100 border-slate-200"
+            }"
+            title="${isCaught ? `${p.name} - 點擊查看安全小叮嚀` : `第 ${idx + 1} 題寶可夢（尚未收服）`}"
+          >
+            <span class="text-[10px] font-black ${isCaught ? "text-slate-600" : "text-slate-400"}">
+              #${String(p.dexId).padStart(3, "0")}
+            </span>
+            ${renderPokemonImage(p, "w-12 h-12 sm:w-14 sm:h-14", !isCaught)}
+            <span class="text-[11px] sm:text-xs font-black truncate w-full mt-0.5 ${
+              isCaught ? "text-slate-800" : "text-slate-400"
+            }">
+              ${isCaught ? p.name.split(" ")[0] : "???"}
+            </span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    /**
+     * 自訂彈窗控制
+     */
+    function openModal({ emoji = "💡", title = "提示", message = "", buttons = [] }) {
+      const backdrop = document.getElementById("modal-backdrop");
+      const emojiEl = document.getElementById("modal-emoji");
+      const titleEl = document.getElementById("modal-title");
+      const msgEl = document.getElementById("modal-message");
+      const actionsEl = document.getElementById("modal-actions");
+
+      if (!backdrop || !emojiEl || !titleEl || !msgEl || !actionsEl) return;
+
+      emojiEl.textContent = emoji;
+      titleEl.textContent = title;
+      msgEl.textContent = message;
+
+      actionsEl.innerHTML = "";
+      buttons.forEach((btn) => {
+        const buttonEl = document.createElement("button");
+        buttonEl.type = "button";
+        buttonEl.textContent = btn.label;
+        buttonEl.className =
+          btn.className ||
+          "tactile-btn px-5 py-2.5 rounded-2xl bg-sky-500 text-white font-black text-base";
+        buttonEl.onclick = () => {
+          closeModal();
+          if (typeof btn.onClick === "function") btn.onClick();
+        };
+        actionsEl.appendChild(buttonEl);
+      });
+
+      backdrop.classList.remove("hidden");
+      backdrop.classList.add("flex");
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById("modal-backdrop");
+      if (!backdrop) return;
+      backdrop.classList.add("hidden");
+      backdrop.classList.remove("flex");
+    }
+
+    function confirmRestart() {
+      playPopSound();
+      if (state.screen === "welcome") {
+        resetGame();
+        return;
+      }
+      openModal({
+        emoji: "🔄",
+        title: "要重新開始嗎？Restart?",
+        message: "重新開始會回到第一題，原本收服的 Pokémon 也會重新計算喔！",
+        buttons: [
+          {
+            label: "繼續玩",
+            className: "tactile-btn px-5 py-2.5 rounded-2xl bg-slate-200 text-slate-800 font-black text-base",
+            onClick: () => playPopSound()
+          },
+          {
+            label: "確定重來",
+            className: "tactile-btn px-5 py-2.5 rounded-2xl bg-rose-500 text-white font-black text-base",
+            onClick: () => resetGame()
+          }
+        ]
+      });
+    }
+
+    function inspectCaughtPokemon(questionIndex) {
+      playPopSound();
+      const item = QUIZ_DATA[questionIndex];
+      if (!item) return;
+      const p = item.pokemon;
+      const isCaught = state.collectedIds.includes(p.dexId);
+
+      openModal({
+        emoji: isCaught ? p.emoji : "🔒",
+        title: isCaught ? `${p.name} 的安全小叮嚀` : `第 ${questionIndex + 1} 題寶可夢還沒收服喔！`,
+        message: isCaught
+          ? item.tip
+          : `答對第 ${questionIndex + 1} 題就能把 ${p.name} 帶回家，一起認識 swollen 的安全知識吧！`,
+        buttons: [
+          {
+            label: "知道了！OK",
+            className: "tactile-btn px-6 py-2.5 rounded-2xl bg-emerald-500 text-white font-black text-base"
+          }
+        ]
+      });
+    }
+
+    /**
+     * 主畫面渲染派發
+     */
+    function renderStage() {
+      const stage = document.getElementById("stage-container");
+      if (!stage) return;
+
+      if (state.screen === "welcome") {
+        renderWelcomeScreen(stage);
+      } else if (state.screen === "quiz") {
+        renderQuizScreen(stage);
+      } else if (state.screen === "caught") {
+        renderCaughtScreen(stage);
+      } else if (state.screen === "summary") {
+        renderSummaryScreen(stage);
+      }
+
+      renderDexBar();
+    }
+
+    function renderWelcomeScreen(stage) {
+      const allCaught = state.collectedIds.length === QUIZ_DATA.length;
+
+      stage.innerHTML = `
+        <div class="bg-white/95 backdrop-blur border-4 border-sky-300 rounded-[2rem] p-6 sm:p-10 shadow-xl text-center animate-pop-in">
+          <div class="inline-flex items-center gap-2 bg-amber-100 border-2 border-amber-300 text-amber-900 font-black px-4 py-1.5 rounded-full text-sm sm:text-base mb-4">
+            <span>🔋</span>
+            <span>Battery Safety × Pokémon Catch</span>
+          </div>
+
+          <h2 class="text-2xl sm:text-4xl font-black text-slate-800 mb-2">
+            ${allCaught ? "Awesome！10 隻 Pokémon 全數收集完成！" : "Great job！你真是安全小尖兵！"}
+          </h2>
+
+          <p class="text-base sm:text-xl font-bold text-slate-600 max-w-2xl mx-auto leading-relaxed mb-6">
+            如果遇到 Phone 電池鼓鼓脹脹的（<span class="px-2 py-0.5 rounded-lg bg-amber-200 text-slate-900 font-black">swollen</span>），該怎麼辦呢？<br class="hidden sm:inline" />
+            中英雙語一起看，答對一題就能抓到一隻 Pokémon 喔！
+          </p>
+
+          <div class="flex items-center justify-center gap-3 sm:gap-6 mb-8 flex-wrap">
+            ${[QUIZ_DATA[0].pokemon, QUIZ_DATA[1].pokemon, QUIZ_DATA[4].pokemon, QUIZ_DATA[9].pokemon]
+              .map(
+                (p, i) => `
+              <div class="bg-gradient-to-b ${p.bgGradient} border-3 border-white shadow-md rounded-3xl p-3 flex flex-col items-center animate-float" style="animation-delay: ${i * 0.25}s">
+                ${renderPokemonImage(p, "w-20 h-20 sm:w-24 sm:h-24", false)}
+                <span class="text-sm font-black text-slate-800 mt-1">${p.name}</span>
+              </div>
+            `
+              )
+              .join("")}
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <button
+              type="button"
+              onclick="startGame()"
+              class="tactile-btn animate-glow w-full sm:w-auto px-8 py-4 sm:px-10 sm:py-5 rounded-3xl bg-gradient-to-r from-rose-500 via-orange-400 to-amber-400 text-white font-black text-xl sm:text-2xl border-4 border-white shadow-xl flex items-center justify-center gap-3"
+            >
+              <span class="text-2xl sm:text-3xl">🔴</span>
+              <span>Start 開始抓寶大冒險！</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderQuizScreen(stage) {
+      const q = QUIZ_DATA[state.currentIndex];
+      const progressPercent = ((state.currentIndex + 1) / QUIZ_DATA.length) * 100;
+      const optionBadges = ["A", "B", "C", "D"];
+      const optionColors = [
+        "bg-sky-100 hover:bg-sky-200 border-sky-400 text-slate-800",
+        "bg-emerald-100 hover:bg-emerald-200 border-emerald-400 text-slate-800",
+        "bg-amber-100 hover:bg-amber-200 border-amber-400 text-slate-800",
+        "bg-purple-100 hover:bg-purple-200 border-purple-400 text-slate-800"
+      ];
+      const badgeColors = [
+        "bg-sky-500 text-white",
+        "bg-emerald-500 text-white",
+        "bg-amber-500 text-white",
+        "bg-purple-500 text-white"
+      ];
+
+      stage.innerHTML = `
+        <div class="bg-white/95 backdrop-blur border-4 border-sky-300 rounded-[2rem] p-5 sm:p-8 shadow-xl animate-pop-in">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="bg-sky-500 text-white font-black text-sm sm:text-base px-4 py-1.5 rounded-full shadow-xs">
+              Question ${state.currentIndex + 1} / ${QUIZ_DATA.length} 第 ${state.currentIndex + 1} 題
+            </span>
+            <span class="text-xs sm:text-sm font-black text-rose-700 bg-rose-100 border border-rose-300 px-3 py-1 rounded-full">
+              ★ Key Word: swollen（膨脹的）
+            </span>
+            <span class="text-xs sm:text-sm font-black text-amber-700 bg-amber-100 border border-amber-300 px-3 py-1 rounded-full">
+              答對可 Catch：${q.pokemon.name} ${q.pokemon.emoji}
+            </span>
+          </div>
+
+          <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden border-2 border-slate-200 mb-5">
+            <div
+              class="h-full bg-gradient-to-r from-sky-400 via-emerald-400 to-amber-400 transition-all duration-500 rounded-full"
+              style="width: ${progressPercent}%"
+            ></div>
+          </div>
+
+          <div class="bg-gradient-to-r from-sky-50 to-amber-50 border-3 border-sky-200 rounded-3xl p-4 sm:p-6 mb-5">
+            <h2 class="text-xl sm:text-2xl md:text-[26px] font-black text-slate-800 leading-relaxed">
+              ${q.question}
+            </h2>
+          </div>
+
+          <div
+            id="encouragement-banner"
+            class="${state.wrongAttemptOnCurrent ? "flex" : "hidden"} items-start sm:items-center gap-3 bg-amber-100 border-3 border-amber-400 text-amber-950 rounded-2xl p-3.5 sm:p-4 mb-5 font-bold text-sm sm:text-base"
+          >
+            <span class="text-2xl sm:text-3xl shrink-0">🌱</span>
+            <p id="encouragement-text" class="leading-relaxed">
+              ${q.encouragement}
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
+            ${q.options
+              .map((opt, idx) => {
+                const isTriedWrong = state.wrongSelectedIndices.includes(idx);
+                const stateStyle = isTriedWrong
+                  ? "bg-slate-100 border-slate-300 text-slate-400 opacity-75"
+                  : optionColors[idx];
+
+                return `
+                  <button
+                    type="button"
+                    id="option-btn-${idx}"
+                    onclick="handleSelectOption(${idx})"
+                    class="tactile-btn w-full text-left p-4 sm:p-5 rounded-3xl border-3 ${stateStyle} flex items-center gap-3.5 sm:gap-4 min-h-[76px] sm:min-h-[88px]"
+                  >
+                    <span class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl ${
+                      isTriedWrong ? "bg-slate-300 text-white" : badgeColors[idx]
+                    } font-black text-lg sm:text-xl flex items-center justify-center shrink-0 shadow-xs">
+                      ${isTriedWrong ? "↺" : optionBadges[idx]}
+                    </span>
+                    <span class="text-base sm:text-lg font-black leading-snug flex-1">
+                      ${opt}
+                    </span>
+                  </button>
+                `;
+              })
+              .join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCaughtScreen(stage) {
+      const q = QUIZ_DATA[state.currentIndex];
+      const p = q.pokemon;
+      const isLastQuestion = state.currentIndex === QUIZ_DATA.length - 1;
+
+      stage.innerHTML = `
+        <div class="bg-gradient-to-b ${p.bgGradient} border-4 border-amber-400 rounded-[2rem] p-6 sm:p-8 shadow-2xl text-center animate-pop-in">
+          <div class="inline-flex items-center gap-2 bg-white/90 border-2 border-amber-400 text-amber-900 font-black px-4 py-1.5 rounded-full text-sm sm:text-base mb-3 shadow-xs">
+            <span>🎉</span>
+            <span>Gotcha！收服成功，放進 Poké Bag 囉！</span>
+          </div>
+
+          <h2 class="text-2xl sm:text-4xl font-black text-slate-800 mb-1">
+            抓到 <span class="text-rose-600">${p.name}</span> 啦！${p.emoji}
+          </h2>
+          <p class="text-xs sm:text-sm font-black text-slate-600 mb-4">
+            Pokédex #${String(p.dexId).padStart(3, "0")}・${p.type}
+          </p>
+
+          <div class="flex justify-center my-2">
+            <div class="bg-white/85 border-4 border-white rounded-full p-4 shadow-lg animate-float">
+              ${renderPokemonImage(p, "w-32 h-32 sm:w-40 sm:h-40", false)}
+            </div>
+          </div>
+
+          <div class="bg-white/95 border-3 border-emerald-300 rounded-3xl p-4 sm:p-5 max-w-xl mx-auto mt-4 mb-6 text-left shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="text-sm sm:text-base font-black text-emerald-700 flex items-center gap-1.5">
+                <span>🛡️</span>
+                <span>安全小叮嚀（swollen）</span>
+              </span>
+            </div>
+            <p class="text-base sm:text-lg font-bold text-slate-700 leading-relaxed">
+              ${q.tip}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onclick="goNextFromCaught()"
+            class="tactile-btn px-8 py-4 rounded-3xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black text-lg sm:text-xl border-4 border-white shadow-lg inline-flex items-center gap-2"
+          >
+            <span>${isLastQuestion ? "🏆 看看我的 Pokémon 大集合！" : "Next 下一題，繼續抓寶！"}</span>
+            <span>➜</span>
+          </button>
+        </div>
+      `;
+    }
+
+    function renderSummaryScreen(stage) {
+      const totalCaught = state.collectedIds.length;
+      const allCaught = totalCaught === QUIZ_DATA.length;
+
+      stage.innerHTML = `
+        <div class="bg-white/95 backdrop-blur border-4 border-amber-400 rounded-[2rem] p-6 sm:p-8 shadow-xl text-center animate-pop-in">
+          <div class="text-5xl sm:text-6xl mb-2">
+            ${allCaught ? "🏆✨" : "🌟🎒"}
+          </div>
+
+          <h2 class="text-2xl sm:text-4xl font-black text-slate-800 mb-2">
+            ${allCaught ? "Awesome！10 隻 Pokémon 全數收集完成！" : "Great job！你真是安全小尖兵！"}
+          </h2>
+
+          <p class="text-base sm:text-lg font-bold text-slate-600 mb-6">
+            你一共收服了 <span class="text-rose-500 font-black text-xl">${totalCaught}</span> / ${QUIZ_DATA.length} 隻 Pokémon，也學會好多 Battery 安全知識囉！
+          </p>
+
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4 mb-7">
+            ${QUIZ_DATA.map((item, idx) => {
+              const p = item.pokemon;
+              const isCaught = state.collectedIds.includes(p.dexId);
+              return `
+                <button
+                  type="button"
+                  onclick="inspectCaughtPokemon(${idx})"
+                  class="tactile-btn bg-gradient-to-b ${
+                    isCaught ? p.bgGradient : "from-slate-100 to-slate-200"
+                  } border-3 ${
+                    isCaught ? "border-amber-300" : "border-slate-300"
+                  } rounded-3xl p-3 flex flex-col items-center justify-between"
+                >
+                  <span class="text-[11px] font-black text-slate-500">#${String(p.dexId).padStart(3, "0")}</span>
+                  ${renderPokemonImage(p, "w-20 h-20", !isCaught)}
+                  <span class="text-sm font-black text-slate-800 mt-1">
+                    ${isCaught ? p.name : "未收服"}
+                  </span>
+                  <span class="text-[11px] font-bold text-sky-700 mt-0.5">點我看安全小叮嚀</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5">
+            <button
+              type="button"
+              onclick="resetGame()"
+              class="tactile-btn animate-glow w-full sm:w-auto px-8 py-4 rounded-3xl bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 text-white font-black text-xl border-4 border-white shadow-lg flex items-center justify-center gap-2"
+            >
+              <span>🔄</span>
+              <span>Play again 再玩一次</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * 遊戲流程控制函式
+     */
+    function startGame() {
+      playPopSound();
+      state.screen = "quiz";
+      state.currentIndex = 0;
+      state.collectedIds = [];
+      state.wrongAttemptOnCurrent = false;
+      state.wrongSelectedIndices = [];
+      renderStage();
+    }
+
+    function resetGame() {
+      playPopSound();
+      state.screen = "welcome";
+      state.currentIndex = 0;
+      state.collectedIds = [];
+      state.wrongAttemptOnCurrent = false;
+      state.wrongSelectedIndices = [];
+      renderStage();
+    }
+
+    function handleSelectOption(selectedIdx) {
+      if (state.screen !== "quiz") return;
+      const q = QUIZ_DATA[state.currentIndex];
+      if (!q) return;
+
+      if (selectedIdx === q.correctIndex) {
+        if (!state.collectedIds.includes(q.pokemon.dexId)) {
+          state.collectedIds.push(q.pokemon.dexId);
+        }
+        playCatchFanfareSound();
+        state.screen = "caught";
+        renderStage();
+      } else {
+        state.wrongAttemptOnCurrent = true;
+        if (!state.wrongSelectedIndices.includes(selectedIdx)) {
+          state.wrongSelectedIndices.push(selectedIdx);
+        }
+        playGentleEncourageSound();
+
+        const banner = document.getElementById("encouragement-banner");
+        const textEl = document.getElementById("encouragement-text");
+        if (banner && textEl) {
+          textEl.textContent = q.encouragement;
+          banner.classList.remove("hidden");
+          banner.classList.add("flex");
+        }
+
+        const btnEl = document.getElementById(`option-btn-${selectedIdx}`);
+        if (btnEl) {
+          btnEl.classList.remove("animate-wiggle");
+          void btnEl.offsetWidth;
+          btnEl.classList.add("animate-wiggle");
+          btnEl.className =
+            "tactile-btn animate-wiggle w-full text-left p-4 sm:p-5 rounded-3xl border-3 bg-slate-100 border-slate-300 text-slate-400 opacity-75 flex items-center gap-3.5 sm:gap-4 min-h-[76px] sm:min-h-[88px]";
+          const badge = btnEl.querySelector("span:first-child");
+          if (badge) {
+            badge.className =
+              "w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-slate-300 text-white font-black text-lg sm:text-xl flex items-center justify-center shrink-0";
+            badge.textContent = "↺";
+          }
+        }
+      }
+    }
+
+    function goNextFromCaught() {
+      playPopSound();
+      if (state.currentIndex < QUIZ_DATA.length - 1) {
+        state.currentIndex += 1;
+        state.wrongAttemptOnCurrent = false;
+        state.wrongSelectedIndices = [];
+        state.screen = "quiz";
+        renderStage();
+      } else {
+        state.screen = "summary";
+        renderStage();
+        playVictorySound();
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      renderStage();
+    });
+  </script>
+</body>
+</html>
